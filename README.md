@@ -1,6 +1,6 @@
 # 多元线性回归诊断、假设违背修复与蒙特卡洛验证
 
-本项目面向应用统计学与计量经济学核心方法论，不依赖 `statsmodels` 黑盒调包，基于 `NumPy` **QR 分解**从零实现线性回归矩阵诊断引擎、**HC3 异方差稳健标准误**与**蒙特卡洛模拟验证**，并在 **UCI Auto MPG** 公开数据集上完成“基准诊断 → 假设违背修复 → 样本外交叉验证”的完整实证闭环。
+本项目面向应用统计学与计量经济学核心方法论，基于 `NumPy` **QR 分解**实现线性回归矩阵诊断、**HC3 异方差稳健标准误**与**蒙特卡洛模拟验证**，并在 **UCI Auto MPG** 公开数据集上比较基准模型与调整模型的诊断和样本外预测表现。
 
 ![基准 OLS 四合一诊断图](reports/figures/diagnostic_4panel.png)
 
@@ -9,8 +9,8 @@
 1. **基准 OLS 存在显著的函数形式误设、异方差与多重共线性**（392 条完整样本）：
    - Ramsey RESET 非线性检验 $F=66.79$（$p=1.37\times 10^{-25}$），Breusch-Pagan 异方差检验 $LM=35.09$（$p=2.58\times 10^{-5}$），Jarque-Bera 正态性检验 $JB=34.45$（$p=3.30\times 10^{-8}$）。
    - `displacement`、`weight`、`cylinders` 存在强多重共线性，其中 `displacement` 的 VIF 高达 **22.94**。
-2. **对数变换与共线性治理显著改善拟合与样本外预测**：
-   - 将响应变量变换为 `log(mpg)` 并剔除冗余变量 `displacement` 后，最高 VIF 从 **22.94** 降至 **9.26**，$R^2$ 从 **0.8242** 提升至 **0.8789**。
+2. **对数变换与剔除高共线变量改善了部分诊断指标及样本外预测**：
+   - 将响应变量变换为 `log(mpg)` 并剔除 `displacement` 后，最高 VIF 从 **22.94** 降至 **9.26**。两个模型的因变量尺度不同，R² 不能直接比较；调整后部分诊断检验仍显著。
    - 在原始 `mpg` 尺度下（采用 **Duan's smearing estimator** 修正对数逆变换偏差），10 折交叉验证 RMSE 从 **3.372 MPG** 降至 **2.997 MPG**（下降 **11.1%**），MAE 从 **2.568** 降至 **2.155 MPG**。
 3. **蒙特卡洛模拟（800 次重复）定量验证了 HC3 稳健推断与 VIF 理论**：
    - 异方差设定下，普通 OLS 的 95% 置信区间真实覆盖率跌至 **65.8%**，而 **HC3 三明治标准误**将覆盖率恢复至 **93.5%**；同方差设定下 Breusch-Pagan 检验的一类错误率为 **5.8%**（接近名义水平 5%）。
@@ -20,7 +20,7 @@
 
 ## 技术亮点（纯手写矩阵实现）
 
-- **自研诊断引擎**（[`src/ols_diagnostics.py`](src/ols_diagnostics.py)）：基于 QR 分解求解 OLS，手写帽子矩阵杠杆 $h_{ii}$、留一法外部学生化残差、**Cook's 距离 / DFFITS**、**VIF**、**Breusch-Pagan**、**Ramsey RESET**、**Jarque-Bera** 与 **HC0/HC3 三明治协方差矩阵**，并通过三角换元数值积分实现精确 Student-t / F / $\chi^2$ 分布 p 值。
+- **自研诊断引擎**（[`src/ols_diagnostics.py`](src/ols_diagnostics.py)）：基于 QR 分解求解 OLS，手写帽子矩阵杠杆 $h_{ii}$、留一法外部学生化残差、**Cook's 距离 / DFFITS**、**VIF**、**Breusch-Pagan**、**Ramsey RESET**、**Jarque-Bera** 与 **HC0/HC3 三明治协方差矩阵**，并通过数值积分计算 Student-t / F / $\chi^2$ 分布 p 值。
 - **单元测试验证数学恒等式**（[`tests/test_diagnostics.py`](tests/test_diagnostics.py)）：直接验证诊断引擎计算的 Cook's 距离与逐点留一法（Leave-One-Out）重拟合公式 $\frac{(\hat{\beta}-\hat{\beta}_{(-i)})^T X^T X (\hat{\beta}-\hat{\beta}_{(-i)})}{p\hat{\sigma}^2}$ 在 `1e-10` 精度内完全一致。
 
 ## 快速复现

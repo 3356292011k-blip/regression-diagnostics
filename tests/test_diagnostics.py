@@ -61,6 +61,9 @@ class DiagnosticsMathTest(unittest.TestCase):
         self.assertAlmostEqual(t_two_sided_p(1.959964, 10000), 0.05, places=4)
         # F(1, 10000) = t^2
         self.assertAlmostEqual(f_sf(1.959964 ** 2, 1, 10000), 0.05, places=4)
+        # 极小尾概率必须保留数量级，不能因 1-CDF 消减而停在约 1e-14。
+        self.assertAlmostEqual(t_two_sided_p(8.94, 384) / 1.659599012934393e-17, 1.0, places=3)
+        self.assertAlmostEqual(t_two_sided_p(15.47, 384) / 2.64558061364953e-42, 1.0, places=3)
 
     def test_diagnostic_tests_detect_violations(self):
         rng = np.random.default_rng(99)

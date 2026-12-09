@@ -215,12 +215,14 @@ def write_report(df, raw_rows, missing_hp, base_ols, base_coef, base_vif, base_b
 ## 核心发现
 
 1. **基准 OLS 存在严重函数形式误设、异方差与多重共线性。** 原始 `mpg` 线性模型的 Ramsey RESET 检验 $p={base_reset['p_value']:.2e}$、Breusch-Pagan 异方差检验 $p={base_bp['p_value']:.2e}$、Jarque-Bera 正态性检验 $p={base_jb['p_value']:.2e}$，且 `displacement` 的 VIF 高达 **{max_vif_before:.2f}**。
-2. **对数变换与共线性治理显著改善模型诊断与样本外预测。** 将响应变量变换为 `log(mpg)` 并剔除冗余高共线变量 `displacement` 后：最高 VIF 从 **{max_vif_before:.2f}** 降至 **{max_vif_after:.2f}**；$R^2$ 从 {base_ols['r2']:.4f} 提升至 {fixed_ols['r2']:.4f}；在原始 `mpg` 尺度（采用 Duan's smearing estimator 逆变换）下，10 折交叉验证 RMSE 从 **{cv_comp.iloc[0]['cv_rmse']:.3f}** 降至 **{cv_comp.iloc[1]['cv_rmse']:.3f} MPG**（下降 **{rmse_drop:.1%}**）。
+2. **对数变换与剔除高共线变量改善了部分诊断指标及样本外预测。** 最高 VIF 从 **{max_vif_before:.2f}** 降至 **{max_vif_after:.2f}**；在相同的原始 `mpg` 尺度（采用 Duan's smearing estimator 逆变换）下，10 折交叉验证 RMSE 从 **{cv_comp.iloc[0]['cv_rmse']:.3f}** 降至 **{cv_comp.iloc[1]['cv_rmse']:.3f} MPG**（下降 **{rmse_drop:.1%}**）。两个模型的因变量尺度不同，表中的 R² 不应直接比较；调整后 BP、RESET 和 JB 检验仍显著，模型假设并未全部满足。
 3. **蒙特卡洛模拟（800 次重复）验证了 HC3 稳健推断的必要性。** 在异方差设定下，普通 OLS 的 95% 置信区间真实覆盖率跌至 **{het_row['ci95_coverage_ols']:.1%}**（严重低估不确定性），而 HC3 三明治标准误将覆盖率修复至 **{het_row['ci95_coverage_hc3']:.1%}**。
 
 ## 一、基准诊断与修复前后对比
 
 {markdown_table(diag_table)}
+
+表中基准模型的 R² 位于原始 MPG 尺度，调整模型的 R² 位于 log(MPG) 尺度；请使用同尺度的交叉验证 RMSE/MAE 比较预测表现。
 
 ![基准 OLS 四合一诊断图](figures/diagnostic_4panel.png)
 

@@ -24,9 +24,9 @@ def t_two_sided_p(t_abs, df):
         return 1.0
     theta_max = math.atan(t_abs / math.sqrt(df))
     log_const = math.lgamma((df + 1.0) / 2.0) - math.lgamma(df / 2.0) - 0.5 * math.log(math.pi)
-    integral = _simpson(lambda th: np.cos(th) ** (df - 1.0), 0.0, theta_max, n=200)
-    cdf_half = math.exp(log_const) * integral
-    return max(0.0, min(1.0, 1.0 - 2.0 * cdf_half))
+    # 直接积分尾部，避免对极小 p 值做 1 - CDF 时的灾难性消减。
+    integral = _simpson(lambda th: np.cos(th) ** (df - 1.0), theta_max, math.pi / 2.0, n=800)
+    return max(0.0, min(1.0, 2.0 * math.exp(log_const) * integral))
 
 
 def t_critical(df, alpha=0.05):
